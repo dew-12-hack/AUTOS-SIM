@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCADA Mobile - 5 Modul Kontrol Unik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+        .neon-border { border: 1px solid var(--theme-color-alpha); box-shadow: 0 0 12px var(--theme-color-shadow); }
+        .neon-text { text-shadow: 0 0 6px var(--theme-color-alpha); }
+        .page { display: none; height: 100%; width: 100%; flex-direction: column; }
+        .page.active { display: flex; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.3); border-radius: 2px; }
+        
+        /* Variabel CSS Dasar untuk Tema Dinamis */
+        root, :root {
+            --theme-color: #38bdf8;
+            --theme-color-alpha: rgba(56, 189, 248, 0.2);
+            --theme-color-shadow: rgba(56, 189, 248, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-300 font-sans h-screen w-screen flex justify-center items-center antialiased selection:bg-cyan-500/30 overflow-hidden">
+
+    <div class="w-full max-w-md bg-slate-900 h-screen max-h-[100dvh] flex flex-col p-4 shadow-2xl relative border-x border-slate-800 overflow-hidden">
+        
+        <div id="pageLogin" class="page active justify-center px-2">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-cyan-950 border border-cyan-500/40 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-cyan-500/10">
+                    <svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                </div>
+                <h1 class="text-xl font-black text-cyan-400 tracking-wider text-shadow uppercase" style="text-shadow: 0 0 6px rgba(34,211,238,0.4)">HMI Mobile SCADA</h1>
+                <p class="text-xs text-slate-400 mt-1">Sistem Kontrol Industri Multi-Modul</p>
+            </div>
+
+            <form id="loginForm" class="bg-slate-800/40 p-5 rounded-2xl border border-cyan-500/20 flex flex-col gap-4">
+                <div>
+                    <label class="block text-[11px] font-semibold text-cyan-400 uppercase tracking-wider mb-1.5">Nama Pengguna / ID</label>
+                    <input type="text" id="username" required placeholder="Masukkan nama (bebas)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-cyan-400 uppercase tracking-wider mb-1.5">Kata Sandi</label>
+                    <input type="password" id="password" required placeholder="Masukkan sandi (bebas)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500 transition-colors">
+                </div>
+                <button type="submit" class="w-full py-2.5 mt-2 bg-cyan-600 active:bg-cyan-700 text-white text-xs font-bold rounded-lg shadow-md transition-all uppercase tracking-wider">
+                    Masuk Ke Sistem
+                </button>
+            </form>
+        </div>
+
+
+        <div id="pageMenu" class="page justify-start pt-2">
+            <header class="flex justify-between items-center bg-slate-800/50 p-3 rounded-xl mb-4 border border-slate-800">
+                <div>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-wider">Operator Aktif:</p>
+                    <h2 id="userDisplay" class="text-xs font-bold text-white">Operator</h2>
+                </div>
+                <button onclick="logout()" class="px-2.5 py-1 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-md border border-slate-700 active:bg-slate-800">
+                    Keluar
+                </button>
+            </header>
+
+            <div class="flex-1 overflow-y-auto pr-1 custom-scroll flex flex-col gap-2.5">
+                <h3 class="text-xs font-bold text-cyan-400 tracking-widest px-1 uppercase mb-1">Silabus Praktikum Lab</h3>
+                
+                <button onclick="pilihMateri(1)" class="flex items-center gap-3.5 bg-slate-800/40 p-3 rounded-xl border border-slate-800/80 text-left active:bg-slate-800/80 transition-all group">
+                    <div class="w-9 h-9 bg-cyan-950 border border-cyan-500/30 rounded-lg flex items-center justify-center text-cyan-400 flex-shrink-0">
+                        <span class="text-xs font-black">01</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-bold text-white truncate group-active:text-cyan-400">Modul 1: Tuning Loop PID Konvensional</h4>
+                        <p class="text-[10px] text-slate-400 truncate mt-0.5">Analisis respon dasar transisi Step Motor DC.</p>
+                    </div>
+                </button>
+
+                <button onclick="pilihMateri(2)" class="flex items-center gap-3.5 bg-slate-800/40 p-3 rounded-xl border border-slate-800/80 text-left active:bg-slate-800/80 transition-all group">
+                    <div class="w-9 h-9 bg-purple-950 border border-purple-500/30 rounded-lg flex items-center justify-center text-purple-400 flex-shrink-0">
+                        <span class="text-xs font-black">02</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-bold text-white truncate group-active:text-purple-400">Modul 2: Regulasi Overclock Ekstrem</h4>
+                        <p class="text-[10px] text-slate-400 truncate mt-0.5">Uji performa motor dengan indikator alarm kritis.</p>
+                    </div>
+                </button>
+
+                <button onclick="pilihMateri(3)" class="flex items-center gap-3.5 bg-slate-800/40 p-3 rounded-xl border border-slate-800/80 text-left active:bg-slate-800/80 transition-all group">
+                    <div class="w-9 h-9 bg-amber-950 border border-amber-500/30 rounded-lg flex items-center justify-center text-amber-400 flex-shrink-0">
+                        <span class="text-xs font-black">03</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-bold text-white truncate group-active:text-amber-400">Modul 3: Kompensasi Torsi Drop</h4>
+                        <p class="text-[10px] text-slate-400 truncate mt-0.5">Analisis drop RPM dengan panel Load Meter.</p>
+                    </div>
+                </button>
+
+                <button onclick="pilihMateri(4)" class="flex items-center gap-3.5 bg-slate-800/40 p-3 rounded-xl border border-slate-800/80 text-left active:bg-slate-800/80 transition-all group">
+                    <div class="w-9 h-9 bg-emerald-950 border border-emerald-500/30 rounded-lg flex items-center justify-center text-emerald-400 flex-shrink-0">
+                        <span class="text-xs font-black">04</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-bold text-white truncate group-active:text-emerald-400">Modul 4: Presisi Kecepatan Rendah</h4>
+                        <p class="text-[10px] text-slate-400 truncate mt-0.5">Grafik khusus zoom-in skala mikro 0-500 RPM.</p>
+                    </div>
+                </button>
+
+                <button onclick="pilihMateri(5)" class="flex items-center gap-3.5 bg-slate-800/40 p-3 rounded-xl border border-slate-800/80 text-left active:bg-slate-800/80 transition-all group">
+                    <div class="w-9 h-9 bg-rose-950 border border-rose-500/30 rounded-lg flex items-center justify-center text-rose-400 flex-shrink-0">
+                        <span class="text-xs font-black">05</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-xs font-bold text-white truncate group-active:text-rose-400">Modul 5: Analisis Damping Factor</h4>
+                        <p class="text-[10px] text-slate-400 truncate mt-0.5">Eksperimen Kd murni tanpa intervensi beban externa.</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+
+        <div id="pageSimulasi" class="page justify-between">
+            <header class="flex justify-between items-center bg-slate-800/80 backdrop-blur p-2.5 rounded-xl neon-border flex-shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button onclick="navigateTo('pageMenu')" class="p-1 bg-slate-900 rounded border border-slate-700 text-slate-400 active:text-white flex-shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 id="txtJudulModul" class="text-xs font-bold text-white tracking-tight neon-text truncate">Modul</h1>
+                        <p id="txtSubJudulModul" class="text-[9px] text-slate-400 truncate">Memuat...</p>
+                    </div>
+                </div>
+                <div class="flex-shrink-0">
+                    <span id="statusBadge" class="px-2 py-0.5 rounded-md bg-red-950 text-red-400 border border-red-800 font-black tracking-widest text-[9px]">PAUSED</span>
+                </div>
+            </header>
+
+            <div class="flex-1 flex flex-col justify-between py-2 gap-2 overflow-hidden">
+                
+                <div class="bg-slate-800/50 p-2.5 rounded-xl neon-border relative h-40 min-h-[160px] flex flex-col flex-shrink-0">
+                    <div class="flex justify-between items-center mb-0.5">
+                        <h2 class="text-[11px] font-semibold text-slate-200">Real-time RPM Monitor</h2>
+                        <span id="txtSkalaGrafik" class="text-[9px] text-slate-500">0-2200 RPM</span>
+                    </div>
+                    <div id="chartOverlay" class="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/80 rounded-xl transition-all duration-300">
+                        <p class="text-[11px] font-bold text-slate-500 tracking-wider uppercase">Simulasi Dihentikan</p>
+                    </div>
+                    <div class="flex-1 relative w-full h-full min-h-0">
+                        <canvas id="motorChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="panelBebanM3" class="hidden bg-slate-950 p-2 rounded-xl border border-amber-500/20 flex-shrink-0 justify-between items-center">
+                    <span class="text-[10px] text-amber-400 font-bold tracking-wider uppercase">Status Torsi Beban Eksternal:</span>
+                    <span id="lblStatusBeban" class="text-[10px] bg-slate-900 px-2 py-0.5 rounded font-mono text-slate-400">0 N.m (NORMAL)</span>
+                </div>
+
+                <div id="panelAlarmM2" class="hidden bg-red-950/20 p-2 rounded-xl border border-red-900 flex-shrink-0 items-center justify-center gap-2 animate-pulse">
+                    <div class="w-2 h-2 rounded-full bg-red-500"></div>
+                    <span class="text-[9px] text-red-400 font-black tracking-widest uppercase">Peringatan: Motor Mendekati Batas Kritis RPM!</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5 flex-shrink-0">
+                    <div class="bg-slate-800/40 p-1.5 rounded-xl border border-slate-800 flex flex-col items-center">
+                        <span class="text-slate-400 text-[9px] font-medium tracking-wide">Rise Time (10-90%)</span>
+                        <div class="flex items-baseline gap-0.5">
+                            <span id="valRiseTime" class="text-sm font-bold text-white tracking-tight">--</span>
+                            <span class="text-[8px] text-slate-500">s</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800/40 p-1.5 rounded-xl border border-slate-800 flex flex-col items-center">
+                        <span class="text-slate-400 text-[9px] font-medium tracking-wide">Settling Time (±2%)</span>
+                        <div class="flex items-baseline gap-0.5">
+                            <span id="valSettling" class="text-sm font-bold text-white tracking-tight">--</span>
+                            <span class="text-[8px] text-slate-500">s</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800/40 p-1.5 rounded-xl border border-slate-800 flex flex-col items-center">
+                        <span class="text-slate-400 text-[9px] font-medium tracking-wide">Peak Overshoot</span>
+                        <div class="flex items-baseline gap-0.5">
+                            <span id="valOvershoot" class="text-sm font-bold text-emerald-400 tracking-tight">--</span>
+                            <span class="text-[8px] text-slate-500">%</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800/40 p-1.5 rounded-xl border border-slate-800 flex flex-col items-center">
+                        <span class="text-slate-400 text-[9px] font-medium tracking-wide">Steady-State Error</span>
+                        <div class="flex items-baseline gap-0.5">
+                            <span id="valSSE" class="text-sm font-bold text-rose-400 tracking-tight">--</span>
+                            <span class="text-[8px] text-slate-500">RPM</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/60 p-2.5 rounded-xl flex flex-col gap-1.5 neon-border flex-shrink-0">
+                    <div class="bg-slate-900/50 p-1.5 rounded-lg border border-slate-800">
+                        <div class="flex justify-between items-center mb-0.5">
+                            <label id="lblTargetTitle" class="text-[10px] font-bold text-white uppercase tracking-wide">Setpoint Target</label>
+                            <span class="text-[10px] font-black text-white bg-slate-800 px-1 rounded border border-slate-700"><span id="spValue">1000</span> <span class="text-[8px] font-normal text-slate-400">RPM</span></span>
+                        </div>
+                        <input type="range" id="spSlider" min="0" max="2000" value="1000" class="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-1">
+                        <div>
+                            <div class="flex justify-between items-center text-[10px] mb-0.5">
+                                <label class="font-medium text-slate-400">Gain Proportional (Kp)</label>
+                                <span id="kpValue" class="font-bold text-white bg-slate-900 px-1 rounded">1.5</span>
+                            </div>
+                            <input type="range" id="kpSlider" min="0" max="10" step="0.1" value="1.5" class="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center text-[10px] mb-0.5">
+                                <label class="font-medium text-slate-400">Gain Integral (Ki)</label>
+                                <span id="kiValue" class="font-bold text-white bg-slate-900 px-1 rounded">0.5</span>
+                            </div>
+                            <input type="range" id="kiSlider" min="0" max="5" step="0.01" value="0.5" class="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center text-[10px] mb-0.5">
+                                <label class="font-medium text-slate-400">Gain Derivative (Kd)</label>
+                                <span id="kdValue" class="font-bold text-white bg-slate-900 px-1 rounded">0.05</span>
+                            </div>
+                            <input type="range" id="kdSlider" min="0" max="1" step="0.01" value="0.05" class="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5 mt-1">
+                        <button id="btnToggle" class="py-1.5 text-white text-[10px] font-bold rounded-md shadow-md transition-all uppercase tracking-wider col-span-2">
+                            Mulai Simulasi
+                        </button>
+                        <button id="btnDisturbance" class="py-1 bg-slate-800 text-white text-[9px] font-bold rounded-md transition-all border border-transparent" disabled>
+                            Beri Gangguan
+                        </button>
+                        <button id="btnReset" class="py-1 bg-slate-700 active:bg-slate-800 text-slate-300 text-[9px] font-bold rounded-md transition-all border border-slate-600">
+                            Reset Grafik
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Konfigurasi visual dan parameter unik per Modul
+        const konfigurasiModul = {
+            1: { judul: "Modul 1: Tuning PID", sub: "Loop Konvensional", warnaHex: "#38bdf8", warnaShadow: "rgba(56,189,248,0.06)", minSP: 0, maxSP: 2000, defaultSP: 1000, tau: 0.4, adaDisturbance: true },
+            2: { judul: "Modul 2: Regulasi Overclock", sub: "Uji Performa Batas Kritis Kanan", warnaHex: "#a855f7", warnaShadow: "rgba(168,85,247,0.06)", minSP: 1400, maxSP: 2200, defaultSP: 1900, tau: 0.6, adaDisturbance: true },
+            3: { judul: "Modul 3: Kompensasi Beban", sub: "Analisis Jatuhnya Torsi Dinamis", warnaHex: "#f59e0b", warnaShadow: "rgba(245,158,11,0.06)", minSP: 600, maxSP: 1600, defaultSP: 1200, tau: 0.3, adaDisturbance: true },
+            4: { judul: "Modul 4: Low-Speed Precision", sub: "Skala Mikro Detail Terfokus", warnaHex: "#10b981", warnaShadow: "rgba(16,185,129,0.06)", minSP: 20, maxSP: 450, defaultSP: 200, tau: 0.2, adaDisturbance: true },
+            5: { judul: "Modul 5: Damping Factor", sub: "Analisis Peredaman Gelombang Over", warnaHex: "#f43f5e", warnaShadow: "rgba(244,63,94,0.06)", minSP: 0, maxSP: 1600, defaultSP: 1100, tau: 0.8, adaDisturbance: false }
+        };
+
+        let materiAktif = 1;
+
+        function pilihMateri(id) {
+            materiAktif = id;
+            const cfg = konfigurasiModul[id];
+            
+            // 1. Suntik Tema Warna Dinamis ke Variabel CSS root
+            document.documentElement.style.setProperty('--theme-color', cfg.warnaHex);
+            document.documentElement.style.setProperty('--theme-color-alpha', cfg.warnaHex + "40");
+            document.documentElement.style.setProperty('--theme-color-shadow', cfg.warnaShadow);
+            
+            // 2. Perbarui Teks & Judul Interface
+            document.getElementById('txtJudulModul').innerText = cfg.judul;
+            document.getElementById('txtJudulModul').style.color = cfg.warnaHex;
+            document.getElementById('txtSubJudulModul').innerText = cfg.sub;
+            document.getElementById('txtSkalaGrafik').innerText = `0-${cfg.maxSP} RPM`;
+            document.getElementById('lblTargetTitle').style.color = cfg.warnaHex;
+
+            // 3. Modifikasi Aturan Slider Setpoint
+            spSlider.min = cfg.minSP;
+            spSlider.max = cfg.maxSP;
+            spSlider.value = cfg.defaultSP;
+            TAU = cfg.tau;
+
+            // 4. Manajemen Perubahan UI Spesifik (Diferensiasi Komponen)
+            document.getElementById('panelBebanM3').classList.add('hidden');
+            document.getElementById('panelAlarmM2').classList.add('hidden');
+            
+            if(id === 3) {
+                document.getElementById('panelBebanM3').classList.remove('hidden');
+                document.getElementById('panelBebanM3').classList.add('flex');
+            }
+
+            // 5. Ubah Warna Tombol Utama Menyesuaikan Tema Modul
+            btnToggle.style.backgroundColor = cfg.warnaHex;
+
+            // Jalankan reset internal, sinkronkan, lalu pindah halaman
+            executeReset();
+            syncUI();
+            navigateTo('pageSimulasi');
+        }
+
+        // === MANAJEMEN NAVIGASI SPA ===
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            if (pageId !== 'pageSimulasi' && isRunning) stopSimulation();
+        }
+
+        // === DASHBOARD LOGIN ===
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = document.getElementById('username').value;
+            if (user.trim() !== "") {
+                document.getElementById('userDisplay').innerText = user;
+                navigateTo('pageMenu');
+            }
+        });
+
+        function logout() {
+            document.getElementById('username').value = "";
+            document.getElementById('password').value = "";
+            navigateTo('pageLogin');
+        }
+
+        // === LOGIKA INTI KENDALI PID & MOTOR DC ===
+        const DT = 0.05; 
+        const MAX_DATA_POINTS = 60; 
+        let simulationInterval;
+        let isRunning = false;
+        let time = 0;
+
+        let TAU = 0.4;
+        const MOTOR_GAIN = 2000 / 255; 
+        let actualRPM = 0;
+        let setpoint = 1000;
+        let Kp = 1.5, Ki = 0.5, Kd = 0.05;
+        let integral = 0, prevError = 0;
+        const MAX_PWM = 255, MIN_PWM = 0;
+
+        let disturbanceActive = false;
+        let disturbanceTimer = 0;
+        const DISTURBANCE_LOAD = 350; 
+
+        let stepStartRPM = 0; let stepStartTime = 0; let peakRPM = 0;
+        let t10 = null; let t90 = null; let riseTime = null; let settlingTime = null;
+        let timeInBand = 0; let isSettled = false;
+
+        const spSlider = document.getElementById('spSlider'), spValue = document.getElementById('spValue');
+        const kpSlider = document.getElementById('kpSlider'), kpValue = document.getElementById('kpValue');
+        const kiSlider = document.getElementById('kiSlider'), kiValue = document.getElementById('kiValue');
+        const kdSlider = document.getElementById('kdSlider'), kdValue = document.getElementById('kdValue');
+        const btnToggle = document.getElementById('btnToggle'), btnDisturbance = document.getElementById('btnDisturbance'), btnReset = document.getElementById('btnReset');
+        const statusBadge = document.getElementById('statusBadge'), chartOverlay = document.getElementById('chartOverlay');
+        
+        const elRiseTime = document.getElementById('valRiseTime'), elSettling = document.getElementById('valSettling');
+        const elOvershoot = document.getElementById('valOvershoot'), elSSE = document.getElementById('valSSE');
+
+        function syncUI() {
+            let oldSetpoint = setpoint;
+            setpoint = parseFloat(spSlider.value);
+            Kp = parseFloat(kpSlider.value);
+            Ki = parseFloat(kiSlider.value);
+            Kd = parseFloat(kdSlider.value);
+
+            spValue.innerText = setpoint;
+            kpValue.innerText = Kp;
+            kiValue.innerText = Ki;
+            kdValue.innerText = Kd;
+
+            if(Math.abs(oldSetpoint - setpoint) > 5) resetTransientAnalysis();
+        }
+
+        spSlider.addEventListener('input', syncUI);
+        kpSlider.addEventListener('input', syncUI);
+        kiSlider.addEventListener('input', syncUI);
+        kdSlider.addEventListener('input', syncUI);
+
+        function stopSimulation() {
+            isRunning = false;
+            btnToggle.innerText = "Mulai Simulasi";
+            statusBadge.innerText = "PAUSED";
+            statusBadge.className = "px-2 py-0.5 rounded-md bg-red-950 text-red-400 border border-red-800 font-black tracking-widest text-[9px]";
+            btnDisturbance.disabled = true;
+            btnDisturbance.className = "py-1 bg-slate-800 text-slate-600 text-[9px] font-bold rounded-md border border-transparent cursor-not-allowed";
+            chartOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            clearInterval(simulationInterval);
+        }
+
+        btnToggle.addEventListener('click', () => {
+            const cfg = konfigurasiModul[materiAktif];
+            if(!isRunning) {
+                isRunning = true;
+                btnToggle.innerText = "Jeda Simulasi";
+                statusBadge.innerText = "RUNNING";
+                statusBadge.className = "px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-400 border border-emerald-800 font-black tracking-widest text-[9px]";
+                
+                // Cek konfigurasi tombol gangguan milik materi aktif
+                if (cfg.adaDisturbance) {
+                    btnDisturbance.disabled = false;
+                    btnDisturbance.className = "py-1 bg-amber-600 active:bg-amber-700 text-white text-[9px] font-bold rounded-md transition-all border border-amber-700";
+                } else {
+                    btnDisturbance.disabled = true;
+                    btnDisturbance.className = "py-1 bg-slate-800/20 text-slate-600 text-[9px] font-bold rounded-md border border-transparent cursor-not-allowed";
+                }
+
+                chartOverlay.classList.add('opacity-0', 'pointer-events-none');
+                simulationInterval = setInterval(simulationLoop, DT * 1000);
+            } else {
+                stopSimulation();
+            }
+        });
+
+        btnDisturbance.addEventListener('click', () => {
+            if(!isRunning || !konfigurasiModul[materiAktif].adaDisturbance) return;
+            disturbanceActive = true;
+            disturbanceTimer = 1.2; 
+            if(materiAktif === 3) {
+                document.getElementById('lblStatusBeban').innerText = "350 N.m (CRITICAL DROP)";
+                document.getElementById('lblStatusBeban').className = "text-[10px] bg-red-950 px-2 py-0.5 rounded font-mono text-red-400 font-bold border border-red-800 animate-pulse";
+            }
+            resetTransientAnalysis();
+        });
+
+        function executeReset() {
+            time = 0; actualRPM = 0; integral = 0; prevError = 0;
+            chartData.labels = [];
+            chartData.datasets[0].data = [];
+            chartData.datasets[1].data = [];
+            
+            // RE-KONFIGURASI STRUKTUR GRAFIK CHART.JS MENYESUAIKAN MATERI SECARA DINAMIS
+            const cfg = konfigurasiModul[materiAktif];
+            motorChart.options.scales.y.max = cfg.maxSP + (materiAktif === 4 ? 50 : 200);
+            chartData.datasets[0].borderColor = cfg.warnaHex; // Warna garis target berubah sesuai tema modul
+            
+            motorChart.update();
+            resetTransientAnalysis();
+            
+            if(materiAktif === 3) {
+                document.getElementById('lblStatusBeban').innerText = "0 N.m (NORMAL)";
+                document.getElementById('lblStatusBeban').className = "text-[10px] bg-slate-900 px-2 py-0.5 rounded font-mono text-slate-400";
+            }
+        }
+
+        btnReset.addEventListener('click', executeReset);
+
+        // INISIALISASI DASAR CHART
+        const ctx = document.getElementById('motorChart').getContext('2d');
+        const chartData = {
+            labels: [],
+            datasets: [
+                { label: 'Target', borderColor: '#38bdf8', borderWidth: 1.5, borderDash: [4, 4], data: [], pointRadius: 0, tension: 0.1 },
+                { label: 'Aktual', borderColor: '#4ade80', backgroundColor: 'rgba(74, 222, 128, 0.03)', borderWidth: 2, data: [], pointRadius: 0, fill: true, tension: 0.1 }
+            ]
+        };
+
+        const motorChart = new Chart(ctx, {
+            type: 'line',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                scales: {
+                    x: { grid: { color: 'rgba(71, 85, 105, 0.08)' }, ticks: { color: '#64748b', font: { size: 8 }, maxTicksLimit: 6 } },
+                    y: { min: 0, max: 2200, grid: { color: 'rgba(71, 85, 105, 0.08)' }, ticks: { color: '#64748b', font: { size: 8 } } }
+                },
+                plugins: {
+                    legend: { display: true, labels: { color: '#94a3b8', font: { size: 9 }, boxWidth: 10 } }
+                }
+            }
+        });
+
+        function resetTransientAnalysis() {
+            stepStartRPM = actualRPM; stepStartTime = time; peakRPM = actualRPM;
+            t10 = null; t90 = null; riseTime = null; settlingTime = null;
+            timeInBand = 0; isSettled = false;
+            elRiseTime.innerText = "--"; elSettling.innerText = "--"; elOvershoot.innerText = "--"; elSSE.innerText = "--";
+        }
+
+        function calculateTransients(error) {
+            let elapsedTime = time - stepStartTime;
+            let targetDiff = setpoint - stepStartRPM;
+            if(Math.abs(targetDiff) < 15) return; 
+
+            if(setpoint > stepStartRPM) { 
+                if(actualRPM > peakRPM) peakRPM = actualRPM;
+                let os = ((peakRPM - setpoint) / setpoint) * 100;
+                elOvershoot.innerText = os > 0 ? os.toFixed(1) : "0.0";
+            } else { elOvershoot.innerText = "0.0"; }
+
+            let currentProg = (actualRPM - stepStartRPM) / targetDiff;
+            if(t10 === null && currentProg >= 0.1) t10 = elapsedTime;
+            if(t90 === null && currentProg >= 0.9) t90 = elapsedTime;
+            
+            if(t10 !== null && t90 !== null && riseTime === null) {
+                riseTime = t90 - t10;
+                elRiseTime.innerText = riseTime.toFixed(2);
+            }
+
+            let errorMargin = Math.abs(error / setpoint);
+            if(errorMargin <= 0.02) {
+                timeInBand += DT;
+                if(!isSettled && timeInBand >= 0.8) { 
+                    isSettled = true;
+                    settlingTime = elapsedTime - 0.8;
+                    elSettling.innerText = settlingTime.toFixed(2);
+                }
+            } else { timeInBand = 0; }
+            elSSE.innerText = Math.abs(error).toFixed(0);
+        }
+
+        function simulationLoop() {
+            time += DT;
+            let error = setpoint - actualRPM;
+
+            integral += error * DT;
+            let maxIntegral = 255 / (Ki || 1);
+            if(integral > maxIntegral) integral = maxIntegral;
+            if(integral < -maxIntegral) integral = -maxIntegral;
+
+            let derivative = (error - prevError) / DT;
+            let outputPWM = (Kp * error) + (Ki * integral) + (Kd * derivative);
+
+            if(outputPWM > MAX_PWM) outputPWM = MAX_PWM;
+            if(outputPWM < MIN_PWM) outputPWM = MIN_PWM;
+            prevError = error;
+
+            let loadTorque = 0;
+            if (disturbanceActive) {
+                loadTorque = DISTURBANCE_LOAD;
+                disturbanceTimer -= DT;
+                if(disturbanceTimer <= 0) {
+                    disturbanceActive = false;
+                    if(materiAktif === 3) {
+                        document.getElementById('lblStatusBeban').innerText = "0 N.m (NORMAL)";
+                        document.getElementById('lblStatusBeban').className = "text-[10px] bg-slate-900 px-2 py-0.5 rounded font-mono text-slate-400";
+                    }
+                }
+            }
+
+            let dRPM = ((MOTOR_GAIN * outputPWM) - actualRPM - loadTorque) / TAU;
+            actualRPM += dRPM * DT;
+            if(actualRPM < 0) actualRPM = 0;
+
+            // KUSTOMISASI GRAFIK DINAMIS REALTIME (UNTUK MODUL 2 KONDISI KRITIS)
+            if(materiAktif === 2 && actualRPM > 1900) {
+                chartData.datasets[1].borderColor = '#ef4444'; // Garis aktual berubah merah menyala
+                document.getElementById('panelAlarmM2').classList.remove('hidden');
+                document.getElementById('panelAlarmM2').classList.add('flex');
+            } else {
+                chartData.datasets[1].borderColor = '#4ade80'; // Kembali ke warna hijau normal
+                if(materiAktif === 2) document.getElementById('panelAlarmM2').classList.add('hidden');
+            }
+
+            chartData.labels.push(time.toFixed(1));
+            chartData.datasets[0].data.push(setpoint);
+            chartData.datasets[1].data.push(Math.round(actualRPM));
+
+            if(chartData.labels.length > MAX_DATA_POINTS) {
+                chartData.labels.shift();
+                chartData.datasets[0].data.shift();
+                chartData.datasets[1].data.shift();
+            }
+            motorChart.update();
+            calculateTransients(error);
+        }
+    </script>
+</body>
+</html>
